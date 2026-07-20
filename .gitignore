@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.env
+models/
+.streamlit/secrets.toml
+data/live/
+src/.log_occupancy.lock
+src/.sync_to_hub.lock
+*.log
