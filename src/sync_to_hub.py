@@ -39,7 +39,7 @@ def push_pending_batch(token):
         print("[SKIP] Nichts zu synchronisieren.")
         return
 
-    existing = load_dataset(REPO_ID, split="train").to_pandas()
+    existing = load_dataset(REPO_ID, split="train", token=token).to_pandas()
     combined = pd.concat([existing, pending], ignore_index=True)
     Dataset.from_pandas(combined, preserve_index=False).push_to_hub(REPO_ID, token=token)
 
