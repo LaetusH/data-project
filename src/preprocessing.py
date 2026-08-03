@@ -5,7 +5,16 @@ import numpy as np
 
 def load_data():
     ds = load_dataset("LaetusH/bibspace")
-    return ds['train'].to_pandas()
+    df = ds['train'].to_pandas()
+    # The dataset mixes a few Zeitstempel formats across scraper versions/edits (ISO with
+    # "T" vs " " separator, date-only rows with no time component at all) -- format='ISO8601'
+    # handles all of them (date-only parses as midnight), and pd.to_datetime's default
+    # single-format inference would otherwise raise on the first row that doesn't match.
+    # Parsing here (rather than leaving it as strings) also means callers doing
+    # `.sort_values('Zeitstempel')` sort chronologically instead of lexicographically,
+    # where the mixed separators would otherwise scramble same-day ordering.
+    df['Zeitstempel'] = pd.to_datetime(df['Zeitstempel'], format='ISO8601')
+    return df
 
 def basic_feature_conversion(data_orig, mode='normal'):
     data = pd.DataFrame()
@@ -42,7 +51,7 @@ def add_vorlesungzeiten(data_orig, data):
         ("2027-04-12", "2027-07-16"),
     ]
 
-    ts = pd.to_datetime(data_orig['Zeitstempel'])
+    ts = pd.to_datetime(data_orig['Zeitstempel'], format='ISO8601')
 
     def is_vorlesungszeit(t):
         for start, end in vorlesungszeiten:
@@ -185,7 +194,7 @@ def impute_hourly_gaps(data_orig, threshold=0):
         return data_orig
 
     data_orig = data_orig.copy()
-    data_orig['Zeitstempel'] = pd.to_datetime(data_orig['Zeitstempel'])
+    data_orig['Zeitstempel'] = pd.to_datetime(data_orig['Zeitstempel'], format='ISO8601')
 
     numeric_cols = data_orig.select_dtypes(include=[np.number]).columns.tolist()
     other_cols = [c for c in data_orig.columns if c not in numeric_cols and c not in ('Zeitstempel', 'Lesesaal')]
@@ -225,7 +234,7 @@ def basic_preprocessing(data_orig, mode='normal', lag=0, lag_fill='drop', lag_so
     data = basic_feature_conversion(data_orig, mode=mode)
     data = add_vorlesungzeiten(data_orig, data)
 
-    ts = pd.to_datetime(data_orig['Zeitstempel'])
+    ts = pd.to_datetime(data_orig['Zeitstempel'], format='ISO8601')
     if mode == 'binary':
         for day in range(7):
             data[f'Wochentag_{day}'] = (ts.dt.dayofweek == day).astype(int)
@@ -258,7 +267,7 @@ def basic_preprocessing(data_orig, mode='normal', lag=0, lag_fill='drop', lag_so
             'occ':  data_orig['Auslastung (%)'] / 100,
         }, index=data_orig.index)
         lookup_src = data_orig if (lag_source is None or zero_outside_hours) else lag_source
-        lookup_ts  = pd.to_datetime(lookup_src['Zeitstempel']).dt.floor('h')
+        lookup_ts  = pd.to_datetime(lookup_src['Zeitstempel'], format='ISO8601').dt.floor('h')
         lookup_temp = pd.DataFrame({
             'ts':   lookup_ts,
             'room': lookup_src['Lesesaal'],

@@ -29,7 +29,7 @@ def _patch_lag_gaps(lag_source, rooms, lags, target_time, max_weeks=52):
     model. Occupancy is strongly weekly-seasonal, so borrowing the same slot from an
     earlier week is a much better guess than dropping the prediction entirely.
     """
-    lookup = lag_source.assign(_hour=pd.to_datetime(lag_source["Zeitstempel"]).dt.floor("h"))
+    lookup = lag_source.assign(_hour=pd.to_datetime(lag_source["Zeitstempel"], format='ISO8601').dt.floor("h"))
     existing = set(zip(lookup["Lesesaal"], lookup["_hour"]))
     by_room = {room: sub for room, sub in lookup.groupby("Lesesaal")}
 

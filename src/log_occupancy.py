@@ -41,7 +41,14 @@ def build_snapshot():
 def append_to_buffer(snapshot):
     os.makedirs(os.path.dirname(BUFFER_PATH), exist_ok=True)
     write_header = not os.path.exists(BUFFER_PATH)
-    snapshot.to_csv(BUFFER_PATH, mode="a", header=write_header, index=False)
+    # Explicit date_format, matching the original scraper's ISO 8601 "T" separator --
+    # otherwise pandas silently drops the time-of-day for any batch where every row
+    # lands exactly on the minute (e.g. the 00:00 cron tick), writing "2026-07-31"
+    # instead of "2026-07-31T00:00:00" and breaking downstream date parsing.
+    snapshot.to_csv(
+        BUFFER_PATH, mode="a", header=write_header, index=False,
+        date_format="%Y-%m-%dT%H:%M:%S",
+    )
 
 
 def main():
