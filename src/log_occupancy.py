@@ -31,6 +31,11 @@ def build_snapshot():
     occupancy = scraping.scrape_current()
     if occupancy.empty:
         raise RuntimeError("Scraping lieferte keine Zeilen -- Seite nicht erreichbar oder Layout geändert.")
+    # When the university's own data source fails, the page keeps answering but shows 0 % for
+    # every room (2025-12-09, 2026-09-25, 2026-10-21). Real readings never look like that, not
+    # even at night, so treat it as an outage instead of logging it as an empty library.
+    if (occupancy["Auslastung (%)"].fillna(0) == 0).all():
+        raise RuntimeError("Alle Lesesäle melden 0 % -- Datenquelle der Universität gestört, nichts gespeichert.")
 
     temp, desc = weather.fetch_current()
     occupancy["Temperatur (°C)"] = temp
